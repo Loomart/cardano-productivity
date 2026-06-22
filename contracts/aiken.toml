@@ -1,0 +1,7 @@
+[package]
+name = "productivity-dapp"
+version = "0.1.0"
+description = "Minting policy for PROD tokens"
+authors = ["Developer"]
+
+[dependencies]
