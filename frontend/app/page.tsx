@@ -2,18 +2,15 @@
 
 import React, { useState } from 'react';
 import WalletConnection from '../components/WalletConnection';
-import { commitStake, claimStake } from '../lib/cardano';
+import { commitStake, claimStake, payCustomizationFee } from '../lib/cardano';
 
 export default function Dashboard() {
   const [walletAddress, setWalletAddress] = useState<string | null>(null);
   const [stakeAmount, setStakeAmount] = useState<string>('');
   const [isProcessing, setIsProcessing] = useState(false);
   const [isClaiming, setIsClaiming] = useState(false);
-
-  // We need to capture the wallet address from WalletConnection. 
-  // For this implementation, we'll assume a simple state lift or shared context.
-  // Since WalletConnection is a separate component, in a real app we'd use a Provider.
-  // Here I will add a prop handler for demonstration.
+  const [isCustomising, setIsCustomising] = useState(false);
+  const [themeLevel, setThemeLevel] = useState(0);
 
   const handleCommit = async () => {
     if (!walletAddress) {
@@ -56,14 +53,42 @@ export default function Dashboard() {
     }
   };
 
+  const handleCustomise = async () => {
+    if (!walletAddress) {
+      alert('Please connect your wallet first');
+      return;
+    }
+
+    setIsCustomising(true);
+    try {
+      const txHash = await payCustomizationFee(themeLevel, walletAddress);
+      alert(`Theme updated successfully! Transaction Hash: ${txHash}`);
+      setThemeLevel((prev) => prev + 1);
+    } catch (error) {
+      console.error('Customisation error:', error);
+      alert('Failed to update theme. Ensure you have enough PROD tokens.');
+    } finally {
+      setIsCustomising(false);
+    }
+  };
+
+  // Dynamic styles based on theme level
+  const getThemeStyles = () => {
+    switch (themeLevel) {
+      case 1: return 'bg-purple-50 border-purple-200 text-purple-900';
+      case 2: return 'bg-indigo-50 border-indigo-200 text-indigo-900';
+      case 3: return 'bg-pink-50 border-pink-200 text-pink-900';
+      default: return 'bg-white border-gray-200 text-gray-900';
+    }
+  };
+
   return (
-    <main className="min-h-screen p-8 max-w-5xl mx-auto">
+    <main className={`min-h-screen p-8 max-w-5xl mx-auto transition-colors duration-500 ${themeLevel > 0 ? 'bg-slate-50' : ''}`}>
       <header className="flex justify-between items-center mb-12 pb-6 border-b">
-        <div>
-          <h1 className="text-3xl font-bold text-gray-900">Productivity Dashboard</h1>
+        <div className={themeLevel > 0 ? 'text-indigo-700' : 'text-gray-900'}>
+          <h1 className="text-3xl font-bold">Productivity Dashboard</h1>
           <p className="text-gray-600">Manage your daily stakes and PROD tokens</p>
         </div>
-        {/* In a real scenario, WalletConnection would update the walletAddress state here */}
         <WalletConnection />
       </header>
 
@@ -89,7 +114,7 @@ export default function Dashboard() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-12">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-12">
         {/* Daily Stake Section */}
         <section className="p-8 bg-white rounded-xl shadow-sm border border-gray-200">
           <h3 className="text-xl font-bold text-gray-900 mb-4">Commit Daily Stake</h3>
@@ -132,6 +157,25 @@ export default function Dashboard() {
               className="bg-orange-600 hover:bg-orange-700 text-white font-bold py-2 px-4 rounded-lg transition-colors disabled:bg-orange-300"
             >
               {isClaiming ? 'Releasing...' : 'Claim Locked Funds'}
+            </button>
+          </div>
+        </section>
+
+        {/* Customisation Section */}
+        <section className={`p-8 rounded-xl shadow-sm border transition-all duration-500 ${getThemeStyles()}`}>
+          <h3 className="text-xl font-bold mb-4">Customise Experience</h3>
+          <p className="text-sm mb-6 opacity-80">
+            Upgrade your dashboard theme. This requires a payment of 100 PROD tokens to the treasury and updates your on-chain state.
+          </p>
+          
+          <div className="flex flex-col gap-4">
+            <div className="text-sm font-medium mb-2">Current Theme Level: {themeLevel}</div>
+            <button 
+              onClick={handleCustomise}
+              disabled={isCustomising}
+              className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded-lg transition-colors disabled:bg-indigo-300"
+            >
+              {isCustomising ? 'Updating...' : 'Upgrade Theme'}
             </button>
           </div>
         </section>
