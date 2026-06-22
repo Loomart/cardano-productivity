@@ -40,3 +40,22 @@ export const commitStake = async (amount: number, walletAddress: string) => {
   
   return txHash;
 };
+
+export const claimStake = async (walletAddress: string) => {
+  const lucid = await getLucid();
+  
+  // Ensure the wallet is selected for signing
+  lucid.selectWallet(window.cardano.nami); 
+
+  // collectFromContract collects all UTXOs from the script address that can be unlocked
+  // by the current wallet's signature, which satisfies our Aiken validator logic.
+  const tx = await lucid.newTx();
+  tx.collectFromContract(DAILY_STAKE_SCRIPT_ADDR, {
+    redeemer: null, // Our redeemer is Void
+  });
+
+  const signedTx = await tx.complete();
+  const txHash = await signedTx.submit();
+  
+  return txHash;
+};
