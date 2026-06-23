@@ -9,22 +9,22 @@
     "lint": "next lint"
   },
   "dependencies": {
+    "@meshsdk/core": "^1.9.1",
+    "clsx": "latest",
+    "lucid-cardano": "latest",
     "next": "latest",
     "react": "latest",
     "react-dom": "latest",
-    "@meshsdk/core": "latest",
-    "lucid-cardano": "latest",
-    "clsx": "latest",
     "tailwind-merge": "latest"
   },
   "devDependencies": {
-    "typescript": "latest",
+    "@tailwindcss/postcss": "latest",
     "@types/node": "latest",
     "@types/react": "latest",
     "@types/react-dom": "latest",
     "autoprefixer": "latest",
     "postcss": "latest",
     "tailwindcss": "latest",
-    "@tailwindcss/postcss": "latest"
+    "typescript": "latest"
   }
 }
