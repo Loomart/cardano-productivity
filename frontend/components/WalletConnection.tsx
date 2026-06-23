@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { MeshPaymentWallet } from '@meshsdk/core';
+import { MeshWallet } from '@meshsdk/core';
 
 export default function WalletConnection() {
   const [walletAddress, setWalletAddress] = useState<string | null>(null);
@@ -11,7 +11,8 @@ export default function WalletConnection() {
     setIsConnecting(true);
     try {
       // Mesh SDK provides a unified way to connect to Lace, Eternl, Nami etc.
-      const wallet = await MeshPaymentWallet.enable();
+      // Changed from MeshPaymentWallet to MeshWallet based on the module exports
+      const wallet = await MeshWallet.enable();
       const address = await wallet.getPaymentAddress();
       setWalletAddress(address);
     } catch (error) {
