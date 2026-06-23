@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useWallet } from '@meshsdk/react';
-import { getSafeAddress } from '@/lib/utils'
+import { getSafeAddress } from '../lib/utils'
 
 export default function WalletConnection() {
   const { connect, disconnect, wallet } = useWallet();
@@ -37,7 +37,7 @@ export default function WalletConnection() {
   };
 
   return (
-    <div className="p-4 border rounded-xl bg-white dark:bg-gray-800 shadow-sm">
+    <div className="p-4 border rounded-xl bg-white dark:bg-gray-8/0 shadow-sm">
       {!walletAddress ? (
         <button
           onClick={handleConnect}
@@ -48,7 +48,7 @@ export default function WalletConnection() {
         </button>
       ) : (
         <div className="flex flex-col gap-2">
-          <span className="text-xs font-mono bg-gray para-3 py-1 px-2 rounded truncate text-blue-600 dark:text-blue-400 select-all">
+          <span className="text-xs font-mono bg-gray-100 dark:bg-gray-700 py-1 px-2 rounded truncate text-blue-600 dark:text-blue-400 select-all">
             {walletAddress}
           </span>
           <button
