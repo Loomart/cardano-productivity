@@ -13,7 +13,7 @@ export default function WalletConnection() {
     const updateAddress = async () => {
       if (wallet) {
         try {
-          const address = await wallet.getPaymentAddress();
+          const address = await wallet.address();
           setWalletAddress(address);
         } catch (e) {
           console.error('Error fetching initial address:', e);
@@ -27,7 +27,7 @@ export default function WalletConnection() {
     setIsConnecting(true);
     try {
       await connect();
-      const address = await wallet.getPaymentAddress();
+      const address = await wallet.address();
       setWalletAddress(address);
     } catch (error) {
       console.error('Error connecting wallet:', error);

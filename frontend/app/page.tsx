@@ -25,7 +25,7 @@ export default function Dashboard() {
 
     setIsProcessing(true);
     try {
-      const walletAddress = await wallet.getPaymentAddress();
+      const walletAddress = await wallet.address();
       const txHash = await commitStake(Number(stakeAmount), walletAddress);
       alert(`Stake committed successfully! Transaction Hash: ${txHash}`);
       setStakeAmount('');
@@ -45,7 +45,7 @@ export default function Dashboard() {
 
     setIsClaiming(true);
     try {
-      const walletAddress = await wallet.getPaymentAddress();
+      const walletAddress = await wallet.address();
       const txHash = await claimStake(walletAddress);
       alert(`Funds released successfully! Transaction Hash: ${txHash}`);
     } catch (error) {
@@ -64,7 +64,7 @@ export default function Dashboard() {
 
     setIsCustomising(true);
     try {
-      const walletAddress = await wallet.getPaymentAddress();
+      const walletAddress = await wallet.address();
       const txHash = await payCustomizationFee(themeLevel, walletAddress);
       alert(`Theme updated successfully! Transaction Hash: ${txHash}`);
       setThemeLevel((prev) => prev + 1);
