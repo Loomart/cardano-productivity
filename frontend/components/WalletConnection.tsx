@@ -1,17 +1,32 @@
 'use client';
 
-import React, { useState } from 'react';
-import { MeshPaymentWallet } from '@meshsdk/core';
+import React, { useState, useEffect } from 'react';
+import { useWallet } from '@meshsdk/core';
 
 export default function WalletConnection() {
+  const { connect, disconnect, wallet } = useWallet();
   const [walletAddress, setWalletAddress] = useState<string | null>(null);
   const [isConnecting, setIsConnecting] = useState(false);
 
-  const connectWallet = async () => {
+  // Update the displayed address if the wallet is already connected on load
+  useEffect(() => {
+    const updateAddress = async () => {
+      if (wallet) {
+        try {
+          const address = await wallet.getPaymentAddress();
+          setWalletAddress(address);
+        } catch (e) {
+          console.error('Error fetching initial address:', e);
+        }
+      }
+    };
+    updateAddress();
+  }, [wallet]);
+
+  const handleConnect = async () => {
     setIsConnecting(true);
     try {
-      // Mesh SDK provides a unified way to connect to Lace, Eternl, Nami etc.
-      const wallet = await MeshPaymentWallet.enable();
+      await connect();
       const address = await wallet.getPaymentAddress();
       setWalletAddress(address);
     } catch (error) {
@@ -22,15 +37,20 @@ export default function WalletConnection() {
     }
   };
 
-  const disconnectWallet = () => {
-    setWalletAddress(null);
+  const handleDisconnect = async () => {
+    try {
+      await disconnect();
+      setWalletAddress(null);
+    } catch (error) {
+      console.error('Error disconnecting wallet:', error);
+    }
   };
 
   return (
     <div className="flex items-center gap-4">
       {!walletAddress ? (
         <button
-          onClick={connectWallet}
+          onClick={handleConnect}
           disabled={isConnecting}
           className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium transition-colors disabled:bg-blue-400"
         >
@@ -42,7 +62,7 @@ export default function WalletConnection() {
             {walletAddress}
           </span>
           <button
-            onClick={disconnectWallet}
+            onClick={handleDisconnect}
             className="text-sm text-red-600 hover:underline"
           >
             Disconnect

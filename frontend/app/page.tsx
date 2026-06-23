@@ -3,9 +3,10 @@
 import React, { useState } from 'react';
 import WalletConnection from '../components/WalletConnection';
 import { commitStake, claimStake, payCustomizationFee } from '../lib/cardano';
+import { useWallet } from '@meshsdk/core';
 
 export default function Dashboard() {
-  const [walletAddress, setWalletAddress] = useState<string | null>(null);
+  const { wallet } = useWallet();
   const [stakeAmount, setStakeAmount] = useState<string>('');
   const [isProcessing, setIsProcessing] = useState(false);
   const [isClaiming, setIsClaiming] = useState(false);
@@ -13,7 +14,7 @@ export default function Dashboard() {
   const [themeLevel, setThemeLevel] = useState(0);
 
   const handleCommit = async () => {
-    if (!walletAddress) {
+    if (!wallet) {
       alert('Please connect your wallet first');
       return;
     }
@@ -24,6 +25,7 @@ export default function Dashboard() {
 
     setIsProcessing(true);
     try {
+      const walletAddress = await wallet.getPaymentAddress();
       const txHash = await commitStake(Number(stakeAmount), walletAddress);
       alert(`Stake committed successfully! Transaction Hash: ${txHash}`);
       setStakeAmount('');
@@ -36,13 +38,14 @@ export default function Dashboard() {
   };
 
   const handleClaim = async () => {
-    if (!walletAddress) {
+    if (!wallet) {
       alert('Please connect your wallet first');
       return;
     }
 
     setIsClaiming(true);
     try {
+      const walletAddress = await wallet.getPaymentAddress();
       const txHash = await claimStake(walletAddress);
       alert(`Funds released successfully! Transaction Hash: ${txHash}`);
     } catch (error) {
@@ -54,13 +57,14 @@ export default function Dashboard() {
   };
 
   const handleCustomise = async () => {
-    if (!walletAddress) {
+    if (!wallet) {
       alert('Please connect your wallet first');
       return;
     }
 
     setIsCustomising(true);
     try {
+      const walletAddress = await wallet.getPaymentAddress();
       const txHash = await payCustomizationFee(themeLevel, walletAddress);
       alert(`Theme updated successfully! Transaction Hash: ${txHash}`);
       setThemeLevel((prev) => prev + 1);
