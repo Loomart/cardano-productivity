@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { useWallet } from '@meshsdk/core';
+import { useWallet } from '@meshsdk/react';
 
 export default function WalletConnection() {
   const { connect, disconnect, wallet } = useWallet();
