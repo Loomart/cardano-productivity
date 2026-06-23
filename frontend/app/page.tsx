@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import WalletConnection from '../components\WalletConnection';
+import WalletConnection from '../components/WalletConnection';
 import { commitStake, claimStake, payCustomizationFee } from '../lib/cardano';
 import { useWallet } from '@meshsdk/react';
 
