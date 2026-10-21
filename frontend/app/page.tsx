@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import WalletConnection from '@/components/WalletConnection';
+import WalletConnection from './components/WalletConnection';
 import { useWallet } from '@meshsdk/react';
 import { getSafeAddress } from './lib/utils';
 

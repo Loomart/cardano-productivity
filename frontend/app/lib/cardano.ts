@@ -2,20 +2,15 @@ import { Lucid } from 'lucid-cardano';
 import { DAILY_STAKE_SCRIPT_ADDR, CUSTOMIZATION_FEE_SCRIPT_ADDR, BLOCKFROST_PROJECT_ID, TREASURY_ADDRESS, PROD_TOKEN_POLICY_ID, NETWORK } from '../constants/contracts';
 
 export const getLucid = async () => {
-  const lucid = new Lucid();
-  
-  // Configure the network (Preprod by default via constants)
-  lucid.selectNetwork(NETWORK as any);
+  // Configure Blockfrost provider and network
+  const lucid = await Lucid.new(
+    {
+      projectId: BLOCKFROST_PROJECT_ID,
+      baseUrl: 'https://cardano-preprod.blockfrost.io/api',
+    },
+    NETWORK as any
+  );
 
-  // Using Blockfrost as the provider for UTXO fetching and submission
-  try {
-    lucid.selectProvider(
-      await lucid.blockfrost.getProvider(BLOCKFROST_PROJECT_ID)
-    );
-  } catch (error) {
-    throw new Error(`Failed to initialise Blockfrost provider: ${error instanceof Error ? error.message : 'Unknown error'}`);
-  }
-  
   return lucid;
 };
 
