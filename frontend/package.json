@@ -10,7 +10,7 @@
   },
   "dependencies": {
     "@meshsdk/core": "^1.9.1",
-    "@meshsdk/react": "latest",
+    "@meshsdk/react": "^2.0.0-beta.2",
     "clsx": "latest",
     "lucid-cardano": "latest",
     "next": "latest",
