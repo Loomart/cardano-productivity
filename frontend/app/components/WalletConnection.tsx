@@ -22,7 +22,7 @@ export default function WalletConnection() {
     setIsConnecting(true);
     try {
       // 'undefined as any' para que el selector de wallets se abra sin errores de tipos
-      await connect(undefined as any);
+      await connect(undefined as unknown as string);
     } catch (error) {
       console.error('Error:', error);
       alert('Error conectando a la billetera');

@@ -4,4 +4,7 @@ version = "0.1.0"
 description = "Minting policy for PROD tokens"
 authors = ["Developer"]
 
-[dependencies]
+[[dependencies]]
+name = "aiken-lang/stdlib"
+version = "v2.2.0"
+source = "github"

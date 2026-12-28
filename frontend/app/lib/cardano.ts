@@ -1,4 +1,4 @@
-import { Lucid } from 'lucid-cardano';
+import { Lucid, type Network } from 'lucid-cardano';
 import { DAILY_STAKE_SCRIPT_ADDR, CUSTOMIZATION_FEE_SCRIPT_ADDR, BLOCKFROST_PROJECT_ID, TREASURY_ADDRESS, PROD_TOKEN_POLICY_ID, NETWORK } from '../constants/contracts';
 
 export const getLucid = async () => {
@@ -8,7 +8,7 @@ export const getLucid = async () => {
       projectId: BLOCKFROST_PROJECT_ID,
       baseUrl: 'https://cardano-preprod.blockfrost.io/api',
     },
-    NETWORK as any
+    NETWORK as Network
   );
 
   return lucid;
@@ -44,7 +44,7 @@ export const commitStake = async (amount: number, walletAddress: string) => {
   }
 };
 
-export const claimStake = async (walletAddress: string) => {
+export const claimStake = async () => {
   try {
     const lucid = await getLucid();
     lucid.selectWallet(window.cardano.nami); 
@@ -63,7 +63,7 @@ export const claimStake = async (walletAddress: string) => {
   }
 };
 
-export const payCustomizationFee = async (currentThemeLevel: number, walletAddress: string) => {
+export const payCustomizationFee = async (currentThemeLevel: number) => {
   try {
     const lucid = await getLucid();
     lucid.selectWallet(window.cardano.nami);

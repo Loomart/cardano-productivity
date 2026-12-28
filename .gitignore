@@ -1,3 +1,6 @@
 .aider*
 frontend/node_modules/
 frontend/.next/
+# Local env files (contain API keys)
+.env*
+!.env.example

@@ -2,142 +2,70 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## What this project is
+
+A Cardano dApp for a daily productivity tracker. Users lock ADA against a daily commitment (Daily Stakes), and spend PROD tokens to advance a dashboard theme (Customisation Fees). Target: Cardano Preprod testnet first, then Mainnet. See `PROJECT_GOALS.md` for the milestone checklist.
+
+**Status: in progress.** The validators are placeholders (see below), and the transaction functions in `frontend/app/lib/cardano.ts` are not called from any UI component yet.
+
 ## Commands
 
-### Build & Lint (Frontend)
+### Frontend (run from `frontend/`)
 
 ```bash
-# Install dependencies
-cd frontend && npm install
-
-# Development server
-cd frontend && npm run dev
-
-# Build for production
-cd frontend && npm run build
-
-# Lint
-cd frontend && npm run lint
+npm install
+npm run dev              # http://localhost:3000
+npm run build            # next build; fetches the Inter font from Google, so needs network
+npm run lint             # ESLint 9 flat config (eslint.config.mjs); passes
+npx tsc --noEmit         # fails only in app/lib/cardano.ts: written against a Lucid API that lucid-cardano 0.10.11 (pinned in package-lock) does not provide
 ```
 
-### Build Contracts (Aiken)
+`tsconfig.json` has `incremental: true`, so a type-check writes `frontend/tsconfig.tsbuildinfo`. Delete it afterwards; it is not gitignored.
+
+### Contracts (run from `contracts/`)
 
 ```bash
-# Build all contracts
-cd contracts
-aiken build
-
-# The aiken build command generates JSON blueprints in the plutus directory.
-# These contain the script hashes and structure needed by the frontend.
+aiken build              # writes plutus.json (Aiken default); the frontend does not read it yet
 ```
 
-### Test
+Aiken is not installed in the dev environment, so the build is unverified. `aiken.toml` declares `aiken-lang/stdlib` v2.2.0, which the validators need for `aiken/collection/list` and `aiken/transaction`; that version was not checked against the registry.
 
-There are no test files currently in the repository. To run tests if added in the future, check the package.json scripts.
+### Tests
+
+None exist. Check `frontend/package.json` scripts before assuming a test runner.
 
 ### Environment
 
 ```bash
-# Copy .env.example to .env.local and fill in the values
-cd frontend
-cp .env.example .env.local
-
-# Required environment variables (see .env.example):
-# - NEXT_PUBLIC_BLOCKFROST_PROJECT_ID: Your Blockfrost API project ID
-# - NEXT_PUBLIC_NETWORK: preprod (testnet) or mainnet
-# - NEXT_PUBLIC_DAILY_STAKE_SCRIPT_ADDR: Address of the daily stakes validator
-# - NEXT_PUBLIC_CUSTOMIZATION_FEE_SCRIPT_ADDR: Address of the customization fees validator
-# - NEXT_PUBLIC_PROD_TOKEN_POLICY_ID: Policy ID of the PROD token
-# - NEXT_PUBLIC_TREASURY_ADDRESS: Treasury wallet address
+cd frontend && cp .env.example .env.local
 ```
 
-## High-Level Architecture
+Variables are read in `frontend/app/constants/contracts.ts`: `NEXT_PUBLIC_BLOCKFROST_PROJECT_ID`, `NEXT_PUBLIC_NETWORK`, `NEXT_PUBLIC_DAILY_STAKE_SCRIPT_ADDR`, `NEXT_PUBLIC_CUSTOMIZATION_FEE_SCRIPT_ADDR`, `NEXT_PUBLIC_PROD_TOKEN_POLICY_ID`, `NEXT_PUBLIC_TREASURY_ADDRESS`. `NEXT_PUBLIC_*` values are bundled into client-side JavaScript, so the Blockfrost key is public; use a key with a domain/usage limit. Never commit `.env*` files.
 
-This is a Cardano decentralized application (DApp) with two main components:
+## Architecture
 
-### Smart Contracts (Aiken)
+### Contracts (`contracts/validators/`)
 
-**Contracts in `contracts/validators/`:**
+All three validators are stubs. Do not assume they enforce their documented rules.
 
-- **`minting_policy.ak`**: PROD token minting policy. Only allows minting if the transaction is signed by the owner's public key hash. Uses `extra_signatories` from the transaction to verify the signer.
+- `daily_stakes.ak`: the datum holds `owner: PaymentHash` and `deadline: Int`. Intended rule: release if signed by the owner, or if the validity range is past the deadline. **Actual:** `is_after_deadline` returns `True`, so any spend is accepted.
+- `customization_fees.ak`: the datum holds `theme_level`; the redeemer holds `new_theme_level`. Intended rule: 100 PROD to the treasury, and `new_theme_level == theme_level + 1`. **Actual:** `is_payment_valid` returns `True`, so the payment is never checked. The increment check is real.
+- `minting_policy.ak`: intended to allow minting only when the owner's key hash signs. **Actual:** the owner hash is the placeholder string `"owner_public_key_placeholder"`, not a real hash.
+- `policies/prod_token.ak` is empty.
 
-- **`daily_stakes.ak`**: Validator for locking ADA/tokens with a time-lock. The datum tracks `owner` (PaymentHash) and `deadline` (Int). Funds can be released if:
-  1. The transaction is signed by the owner (`extra_signatories`), OR
-  2. The validity range's lower bound is after the deadline (time-lock expired)
-  
-  Redeemer is `Void` — release relies on signatories or validity ranges.
+Fix these before any mainnet work. Deployment addresses and policy ID come from env vars, not from the build output.
 
-- **`customization_fees.ak`**: Validator for paying 100 PROD tokens to upgrade the dashboard theme. The datum tracks `theme_level` (Int). A state update is only allowed if:
-  1. A payment of exactly 100 PROD tokens is made to the treasury output, AND
-  2. The new theme level is exactly `old_theme_level + 1`
+### Frontend (`frontend/app/`)
 
-**Policies in `contracts/policies/`:**
-- `prod_token.ak`: Empty policy file for the PROD token
+- **Wallet layer:** `@meshsdk/react` handles connect, disconnect and address. The provider chain is `layout.tsx` → `components/providers/MeshProviderWrapper.tsx` → `MeshProvider`. `app/providers.tsx` is unused.
+- **Transaction layer:** `lib/cardano.ts` builds and submits transactions with `lucid-cardano` against Blockfrost. Each call creates a new Lucid instance. Its calls (`Lucid.new({projectId, baseUrl})`, `selectWallet`, `payToContract`, `collectFromContract`, `addRedeemer`, `submit`) do not match the installed 0.10.11 API, so this file does not compile; it has never been run.
+- **Wallet handoff:** `cardano.ts` hardcodes `window.cardano.nami`, so transactions only work with Nami even though `WalletConnection` offers Lace, Eternl and Nami. Fixing this means passing the connected wallet's API into Lucid.
+- **Network:** the Blockfrost `baseUrl` is hardcoded to Preprod. `NEXT_PUBLIC_NETWORK` only feeds Lucid's network argument, and `cardano.ts` passes it lowercase (`'preprod'`), which Lucid likely expects capitalised. Verify before relying on either.
+- **Data encoding (likely broken):** datums and redeemers are passed as plain JS objects. Lucid needs Plutus Data encoding. `commitStake` also uses a bech32 address where the contract expects a `PaymentHash`, and a hardcoded slot (`1000000 + 5000`) for the deadline.
+- **Dashboard (`page.tsx`):** shows the connected address only. It has no balance fetch, and the "daily quest" text is static.
+- **`lib/utils.ts`:** `getSafeAddress` normalises `wallet.address`, which may be a function or a string.
 
-### Frontend (Next.js + MeshJS)
+### Conventions
 
-**Structure in `frontend/app/`:**
-
-- **`providers.tsx`**: Wraps app in `@meshsdk/react`'s `MeshProvider` for wallet connectivity
-- **`WalletConnection.tsx`**: Connect/ disconnect button supporting Lace, Eternl, and Nami wallets. Uses `getSafeAddress` utility to handle both function-based and string-based address formats.
-- **`page.tsx`**: Dashboard page displaying wallet status and daily quest status
-- **`layout.tsx`**: Root layout with `Inter` font and `MeshProviderWrapper`
-- **`globals.css`**: Tailwind CSS base styles with light/dark mode support
-
-**Key utilities in `frontend/app/lib/`:**
-
-- **`cardano.ts`**: Core blockchain interaction using `lucid-cardano`:
-  - `getLucid()`: Initializes Lucid with Blockfrost provider and selected network
-  - `commitStake(amount, walletAddress)`: Locks ADA/tokens to the daily stakes contract
-  - `claimStake(walletAddress)`: Claims released funds (if time-lock expired or signed by owner)
-  - `payCustomizationFee(currentThemeLevel, walletAddress)`: Pays 100 PROD tokens to upgrade theme
-
-- **`utils.ts`**: `getSafeAddress(wallet)` — shields the app from address format changes between MeshJS versions
-
-**State management:**
-- Wallet connection state is managed per-component using React `useState` and `@meshsdk/react`'s `useWallet` hook
-- Contract addresses and configuration are read from environment variables (`next/constants/contracts.ts`)
-
-### Data Flow
-
-1. User connects wallet via `WalletConnection` component
-2. Dashboard displays connected address and ADA balance (fetched via Lucid/Blockfrost)
-3. User clicks "Commit Stake" → `commitStake()` in `cardano.ts` sends ADA to the daily stakes validator
-4. User clicks "Claim" → `claimStake()` releases funds if conditions are met
-5. User pays 100 PROD tokens → `payCustomizationFee()` updates the theme level on the customization fees contract
-
-## Project Structure
-
-```
-contracts/
-  aiken.toml              # Aiken project configuration
-  validators/
-    minting_policy.ak   # PROD token minting policy
-    daily_stakes.ak     # Time-locked staking validator
-    customization_fees.ak # PROD token fee validator
-  policies/
-    prod_token.ak       # PROD token policy (empty placeholder)
-
-frontend/
-  app/
-    layout.tsx          # Root layout with MeshProvider
-    page.tsx           # Dashboard page
-    providers.tsx      # MeshProvider wrapper
-    components/        # UI components (WalletConnection)
-    lib/               # Blockchain utilities (cardano.ts, utils.ts)
-    constants/         # Contract addresses and configs (contracts.ts)
-    globals.css        # Tailwind base styles
-  package.json          # Frontend dependencies (Next.js, MeshSDK, Lucid, Tailwind)
-  tailwind.config.js    # Tailwind CSS configuration
-  postcss.config.js     # PostCSS configuration
-  .env.example          # Environment variable templates
-```
-
-## Development Notes
-
-- The frontend uses Next.js 13+ app router (`/app` directory)
-- Wallet connection supports Lace, Eternl, and Nami via `@meshsdk/react`
-- All blockchain interactions go through `lucid-cardano` with Blockfrost as the API provider
-- Contracts must be built with `aiken build` before deployment; the generated blueprints are referenced by the frontend
-- Environment variables in `.env.local` must be configured with valid Blockfrost project ID and contract addresses after deployment
-- The project targets Cardano Preprod for testing, with deployment to Mainnet as the final goal
+- UI copy is Spanish (`page.tsx`, `WalletConnection.tsx`); comments in `utils.ts` are Spanish; other code is English. Keep new UI text in the language of the surrounding screen.
+- The `.aider*` files are local tool history and are gitignored; ignore them.
